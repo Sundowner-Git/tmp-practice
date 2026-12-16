@@ -1,0 +1,4 @@
+max3=9 gcd=12 checked_add=1/5 t3_var(5)=120
+t3 checks: 35 из 35
+t3 - all OK
+exit=0

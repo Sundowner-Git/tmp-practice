@@ -1,0 +1,4 @@
+mul10(7)=70 low32=2596069104 sext32(-1)=-1 poly(2)=9
+t2 checks: 16 из 16
+t2 - all OK
+exit=0

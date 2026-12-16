@@ -1,0 +1,5 @@
+hash_v(hello)=261238937 ref=261238937 integrity=1
+apply_sum=18
+t5 checks: 18 из 18
+t5 - all OK
+exit=0

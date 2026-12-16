@@ -1,0 +1,4 @@
+strlen=5 hex=AB0F count=3
+t4 checks: 17 из 17
+t4 - all OK
+exit=0

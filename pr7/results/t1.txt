@@ -1,0 +1,4 @@
+x=258 m=-1 u=2147483647 v=1000
+add=5 mul_add=142 max_of=4 sum_to=55
+var_fn(x)=774
+exit=0
