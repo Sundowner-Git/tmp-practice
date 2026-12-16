@@ -1,0 +1,12 @@
+1 Rectangle
+2 Circle
+0 Exit
+Choice: Enter width and height: Area: 20
+1 Rectangle
+2 Circle
+0 Exit
+Choice: Enter radius: Area: 28.2743
+1 Rectangle
+2 Circle
+0 Exit
+Choice: 

@@ -1,0 +1,49 @@
+1 Add
+2 Subtract
+3 Multiply
+4 Divide
+5 Mod
+0 Exit
+Choice: Enter two integers: Result: 12
+1 Add
+2 Subtract
+3 Multiply
+4 Divide
+5 Mod
+0 Exit
+Choice: Enter two integers: Result: 2
+1 Add
+2 Subtract
+3 Multiply
+4 Divide
+5 Mod
+0 Exit
+Choice: Enter two integers: Result: 42
+1 Add
+2 Subtract
+3 Multiply
+4 Divide
+5 Mod
+0 Exit
+Choice: Enter two numbers: Division by zero or invalid operands
+1 Add
+2 Subtract
+3 Multiply
+4 Divide
+5 Mod
+0 Exit
+Choice: Enter two integers: Result: 1
+1 Add
+2 Subtract
+3 Multiply
+4 Divide
+5 Mod
+0 Exit
+Choice: Enter two integers: Division by zero
+1 Add
+2 Subtract
+3 Multiply
+4 Divide
+5 Mod
+0 Exit
+Choice: 

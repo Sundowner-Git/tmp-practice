@@ -1,0 +1,637 @@
+{
+ "format": 1,
+ "profile": {
+  "student_name": "Сарпов Н. И.",
+  "group": "МД-7",
+  "course": "1",
+  "teacher_position": "Старший преподаватель",
+  "teacher_name": "Тян А. В.",
+  "institute": "Институт информационных технологий и автоматизации",
+  "department": "Интеллектуальных систем и защиты информации",
+  "specialty": "10.03.01 Информационная безопасность",
+  "city": "Санкт-Петербург"
+ },
+ "work": {
+  "kind": "практической",
+  "discipline": "Технологии и методы программирования",
+  "number": "6",
+  "title": "Динамические библиотеки: создание, экспорт функций и явная загрузка",
+  "variant": "1",
+  "year": "2026",
+  "goal": "Освоить создание DLL, экспорт функций и явную загрузку библиотеки во время выполнения с обработкой ошибок.",
+  "tasks_ref": "[1, с. 143–164]",
+  "variant_task": "Задача 5 — мини-проект Statistics.dll, вариант 1.",
+  "variant_blocks": []
+ },
+ "tools": {
+  "enabled": true,
+  "intro": "Сборка выполнена кросс-компилятором, запуск — под Wine.",
+  "rows": [
+   [
+    "Linux",
+    "7.3.8-zen1-1-zen",
+    "операционная система"
+   ],
+   [
+    "x86_64-w64-mingw32-g++",
+    "16.2.0",
+    "кросс-компилятор"
+   ],
+   [
+    "CMake",
+    "4.1.0",
+    "сборка"
+   ],
+   [
+    "Wine",
+    "10.0",
+    "запуск Windows-бинарников"
+   ],
+   [
+    "CLion",
+    "2026.3.1",
+    "IDE"
+   ]
+  ],
+  "blocks": []
+ },
+ "solution": {
+  "repo_url": "https://github.com/Sundowner-Git/dll-task/",
+  "repo_folder": "DllPract",
+  "summary_table": true,
+  "summary_pages": true,
+  "blocks": []
+ },
+ "tasks": [
+  {
+   "id": "4bdd9154e5",
+   "number": "1",
+   "title": "Простая DLL с функцией сложения",
+   "short": "MathLib: сложение",
+   "status": "выполнено",
+   "status_note": "",
+   "sections": [
+    {
+     "id": "aeb9d3846e",
+     "title": "Постановка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "2257610a97",
+       "type": "text",
+       "text": "Создать DLL MathLib с экспортируемой функцией сложения двух int и клиент, который вызывает её и дополнительно читает два числа с клавиатуры. Экспорт оформляется через макрос API из общего заголовка Export.h."
+      }
+     ]
+    },
+    {
+     "id": "2b1a4b0413",
+     "title": "Решение",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "88d3d8e2a8",
+       "type": "text",
+       "text": "Заголовок объявляет функцию с extern \"C\" и макросом API, который на Windows разворачивается в __declspec(dllexport) при сборке библиотеки и в __declspec(dllimport) при сборке клиента. Переполнение проверяется через checked_int: функция возвращает 0 и выставляет errno = ERANGE."
+      },
+      {
+       "id": "71ee0a5365",
+       "type": "code",
+       "caption": "Экспортируемое объявление (MathLib.h)",
+       "label": "h1",
+       "code": "#pragma once\n#include \"Export.h\"\nextern \"C\" API int add(int a, int b);",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      },
+      {
+       "id": "cc891ca29b",
+       "type": "code",
+       "caption": "Реализация (MathLib.cpp)",
+       "label": "c1",
+       "code": "#include \"MathLib.h\"\n#include \"Checked.h\"\nint add(int a, int b) { errno = 0; return checked_int(static_cast<long long>(a) + b); }",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      },
+      {
+       "id": "9f97b8b35b",
+       "type": "code",
+       "caption": "Клиент (main.cpp)",
+       "label": "m1",
+       "code": "#include \"MathLib.h\"\n#include <cerrno>\n#include <iostream>\nint main() {\n    std::cout << \"2 + 3 = \" << add(2, 3) << '\\n';\n    int a, b;\n    std::cout << \"Enter two integers: \";\n    if (!(std::cin >> a >> b)) { std::cerr << \"Invalid input\\n\"; return 1; }\n    int result = add(a, b);\n    if (errno) { std::cerr << \"Integer overflow\\n\"; return 1; }\n    std::cout << a << \" + \" << b << \" = \" << result << '\\n';\n}",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      },
+      {
+       "id": "fef60039de",
+       "type": "code",
+       "caption": "Проверка переполнения (Checked.h)",
+       "label": "chk",
+       "code": "#pragma once\n\n#include <cerrno>\n#include <limits>\n\n// При переполнении возвращаем 0 и устанавливаем errno = ERANGE.\n// Вызывающий код отличает ошибку от обычного нуля по errno.\ninline int checked_int(long long value) noexcept {\n    if (value < std::numeric_limits<int>::min() ||\n        value > std::numeric_limits<int>::max()) {\n        errno = ERANGE;\n        return 0;\n    }\n\n    errno = 0;\n    return static_cast<int>(value);\n}\n\n// Непустой массив с ненулевым указателем считается допустимым.\ninline bool valid_array(const int* data, int size) noexcept {\n    if (data == nullptr || size <= 0) {\n        errno = EINVAL;\n        return false;\n    }\n\n    errno = 0;\n    return true;\n}",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "cf6f547b37",
+     "title": "Результат",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "68ab230ec7",
+       "type": "code",
+       "caption": "Запуск",
+       "label": "r1",
+       "code": "2 + 3 = 5\nEnter two integers: 7 + 5 = 12",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "3cdd595d70",
+     "title": "Проверка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "7b39582ac4",
+       "type": "text",
+       "text": "Клиент получает значение из библиотеки и выводит 12 для пары 7 и 5. Переполнение отличается от обычного нуля по errno = ERANGE."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6dd36f8b03",
+   "number": "2",
+   "title": "Библиотека арифметических операций",
+   "short": "MathLib: меню",
+   "status": "выполнено",
+   "status_note": "",
+   "sections": [
+    {
+     "id": "de79b30115",
+     "title": "Постановка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "d763f49cdb",
+       "type": "text",
+       "text": "Расширить MathLib функциями вычитания, умножения, деления с плавающей точкой и остатка от деления. Клиент показывает меню, обрабатывает деление на ноль и дополнительно остаток от деления."
+      }
+     ]
+    },
+    {
+     "id": "b92493ff46",
+     "title": "Решение",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "9bceb00a0d",
+       "type": "text",
+       "text": "Целые операции возвращают результат через checked_int, деление возвращает NaN при нулевом знаменателе, остаток выставляет errno = EDOM. Клиент проверяет isnan и errno после каждого вызова."
+      },
+      {
+       "id": "5504edd683",
+       "type": "code",
+       "caption": "Заголовок библиотеки (MathLib.h)",
+       "label": "h2",
+       "code": "#pragma once\n#include \"Export.h\"\nextern \"C\" API int add(int a, int b);\nextern \"C\" API int subtract(int a, int b);\nextern \"C\" API int multiply(int a, int b);\nextern \"C\" API double divide(double a, double b);\nextern \"C\" API int mod(int a, int b);",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      },
+      {
+       "id": "b6680407ea",
+       "type": "code",
+       "caption": "Реализация (MathLib.cpp)",
+       "label": "c2",
+       "code": "#include <cerrno>\n#include \"MathLib.h\"\n#include \"Checked.h\"\n#include <cmath>\n#include <limits>\nint add(int a, int b) { errno = 0; return checked_int(static_cast<long long>(a) + b); }\nint subtract(int a, int b) { errno = 0; return checked_int(static_cast<long long>(a) - b); }\nint multiply(int a, int b) { errno = 0; return checked_int(static_cast<long long>(a) * b); }\ndouble divide(double a, double b) {\n    errno = 0;\n    if (b == 0 || !std::isfinite(a) || !std::isfinite(b)) {\n        errno = EDOM; return std::numeric_limits<double>::quiet_NaN();\n    }\n    return a / b;\n}\n\nint mod(int a, int b) {\n    errno = 0;\n    if (b == 0) { errno = EDOM; return 0; }\n    return a % b;\n}",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      },
+      {
+       "id": "889d407859",
+       "type": "code",
+       "caption": "Меню и обработка ошибок (main.cpp)",
+       "label": "m2",
+       "code": "#include \"MathLib.h\"\n#include <cerrno>\n#include <cmath>\n#include <iostream>\nint main() {\n    for (;;) {\n        std::cout << \"1 Add\\n2 Subtract\\n3 Multiply\\n4 Divide\\n5 Mod\\n0 Exit\\nChoice: \";\n        int choice;\n        if (!(std::cin >> choice)) return 1;\n        if (choice == 0) return 0;\n        if (choice < 1 || choice > 5) { std::cerr << \"Invalid choice\\n\"; continue; }\n        if (choice == 4) {\n            double a, b;\n            std::cout << \"Enter two numbers: \";\n            if (!(std::cin >> a >> b)) return 1;\n            double result = divide(a, b);\n            if (std::isnan(result)) std::cerr << \"Division by zero or invalid operands\\n\";\n            else std::cout << \"Result: \" << result << '\\n';\n        } else {\n            int a, b;\n            std::cout << \"Enter two integers: \";\n            if (!(std::cin >> a >> b)) return 1;\n            if (choice == 5 && b == 0) { std::cerr << \"Division by zero\\n\"; continue; }\n            int result = choice == 1 ? add(a,b) : choice == 2 ? subtract(a,b)\n                       : choice == 3 ? multiply(a,b) : mod(a,b);\n            if (errno) std::cerr << \"Integer overflow\\n\";\n            else std::cout << \"Result: \" << result << '\\n';\n        }\n    }\n}",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "9cab5bcc03",
+     "title": "Результат",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "678038ad04",
+       "type": "code",
+       "caption": "Запуск",
+       "label": "r2",
+       "code": "1 Add\n2 Subtract\n3 Multiply\n4 Divide\n5 Mod\n0 Exit\nChoice: Enter two integers: Result: 12\n1 Add\n2 Subtract\n3 Multiply\n4 Divide\n5 Mod\n0 Exit\nChoice: Enter two integers: Result: 2\n1 Add\n2 Subtract\n3 Multiply\n4 Divide\n5 Mod\n0 Exit\nChoice: Enter two integers: Result: 42\n1 Add\n2 Subtract\n3 Multiply\n4 Divide\n5 Mod\n0 Exit\nChoice: Enter two numbers: Division by zero or invalid operands\n1 Add\n2 Subtract\n3 Multiply\n4 Divide\n5 Mod\n0 Exit\nChoice: Enter two integers: Result: 1\n1 Add\n2 Subtract\n3 Multiply\n4 Divide\n5 Mod\n0 Exit\nChoice: Enter two integers: Division by zero\n1 Add\n2 Subtract\n3 Multiply\n4 Divide\n5 Mod\n0 Exit\nChoice: ",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "36fd2a478c",
+     "title": "Проверка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "7992431474",
+       "type": "text",
+       "text": "Сложение 12, вычитание 2, умножение 42, деление на ноль даёт сообщение, остаток 7 % 3 = 1, остаток по нулю — сообщение об ошибке. Все ветви меню отработаны, программа не завершается аварийно."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "7275cbda45",
+   "number": "3",
+   "title": "Передача массива в DLL",
+   "short": "ArrayLib: массив",
+   "status": "выполнено",
+   "status_note": "",
+   "sections": [
+    {
+     "id": "aa533cbeee",
+     "title": "Постановка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "46318e66e6",
+       "type": "text",
+       "text": "Реализовать в ArrayLib функции суммы, минимума, максимума и среднего по указателю и размеру, дополнительно count_greater. Проверить отказ на nullptr и пустом массиве."
+      }
+     ]
+    },
+    {
+     "id": "9fdfbbafbb",
+     "title": "Решение",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "2dcfb2387c",
+       "type": "text",
+       "text": "Каждая функция начинается с valid_array, которая при nullptr или size <= 0 выставляет errno = EINVAL. Среднее возвращает NaN, остальные — 0. Сумма считается в long long и проверяется checked_int."
+      },
+      {
+       "id": "160c579520",
+       "type": "code",
+       "caption": "Реализация (ArrayLib.cpp)",
+       "label": "c3",
+       "code": "#include \"ArrayLib.h\"\n#include \"Checked.h\"\n#include <algorithm>\n#include <limits>\nint array_sum(const int* data, int size) {\n    if (!valid_array(data,size)) return 0;\n    long long sum = 0;\n    for (int i=0; i<size; ++i) sum += data[i];\n    return checked_int(sum);\n}\nint array_min(const int* data, int size) {\n    if (!valid_array(data,size)) return 0;\n    return *std::min_element(data,data+size);\n}\nint array_max(const int* data, int size) {\n    if (!valid_array(data,size)) return 0;\n    return *std::max_element(data,data+size);\n}\ndouble array_average(const int* data, int size) {\n    if (!valid_array(data,size)) return std::numeric_limits<double>::quiet_NaN();\n    long long sum = 0;\n    for (int i=0; i<size; ++i) sum += data[i];\n    return static_cast<double>(sum)/size;\n}\nint count_greater(const int* data, int size, int value) {\n    if (!valid_array(data,size)) return 0;\n    int count=0;\n    for (int i=0; i<size; ++i) if (data[i]>value) ++count;\n    return count;\n}",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      },
+      {
+       "id": "492cd67a4d",
+       "type": "code",
+       "caption": "Клиент с граничными случаями (main.cpp)",
+       "label": "m3",
+       "code": "#include \"ArrayLib.h\"\n#include <iostream>\n#include <vector>\n#include <cerrno>\n#include <cmath>\nint main() {\n    for (const std::vector<int>& data : std::vector<std::vector<int>>{{4,-2,7,10,1},{5},{-4,-8,-1},{0,0,0}}) {\n        for (int x : data) std::cout << x << ' ';\n        int n=static_cast<int>(data.size());\n        std::cout << \"| Sum: \" << array_sum(data.data(),n)\n          << \" Min: \" << array_min(data.data(),n) << \" Max: \" << array_max(data.data(),n)\n          << \" Average: \" << array_average(data.data(),n)\n          << \" Greater than 3: \" << count_greater(data.data(),n,3) << '\\n';\n    }\n    array_min(nullptr, 1);\n    std::cout << \"nullptr rejected: \" << (errno == EINVAL) << '\\n';\n    int value=5;\n    double result=array_average(&value,0);\n    std::cout << \"Empty array rejected: \" << (errno == EINVAL && std::isnan(result)) << '\\n';\n}",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "6f8a68a4f3",
+     "title": "Результат",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "7524ffc02e",
+       "type": "code",
+       "caption": "Запуск",
+       "label": "r3",
+       "code": "4 -2 7 10 1 | Sum: 20 Min: -2 Max: 10 Average: 4 Greater than 3: 3\n5 | Sum: 5 Min: 5 Max: 5 Average: 5 Greater than 3: 1\n-4 -8 -1 | Sum: -13 Min: -8 Max: -1 Average: -4.33333 Greater than 3: 0\n0 0 0 | Sum: 0 Min: 0 Max: 0 Average: 0 Greater than 3: 0\nnullptr rejected: 1\nEmpty array rejected: 1",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "8d68d4669c",
+     "title": "Проверка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "1d4bda9924",
+       "type": "text",
+       "text": "На массиве 4, -2, 7, 10, 1 сумма 20, минимум -2, максимум 10, среднее 4, больше 3 — три элемента. Для nullptr и пустого массива errno = EINVAL, что подтверждено единицами в выводе."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "00e50fb6fa",
+   "number": "4",
+   "title": "Явная загрузка Geometry.dll",
+   "short": "Явная загрузка",
+   "status": "выполнено",
+   "status_note": "",
+   "sections": [
+    {
+     "id": "f61112da28",
+     "title": "Постановка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "424544e73a",
+       "type": "text",
+       "text": "Загрузить Geometry.dll во время выполнения через LoadLibraryA и GetProcAddress с проверкой ошибок, освободить через FreeLibrary. Дополнительно: circle_area и меню выбора фигуры."
+      }
+     ]
+    },
+    {
+     "id": "e5d21a5d86",
+     "title": "Решение",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "ecb86c4ed7",
+       "type": "text",
+       "text": "Загрузка инкапсулирована в SharedLibrary: конструктор вызывает LoadLibraryA, деструктор — FreeLibrary, get() — GetProcAddress с проверкой кода ошибки. Класс неперемещаемый, поэтому библиотека освобождается ровно один раз."
+      },
+      {
+       "id": "3fdbe84bad",
+       "type": "code",
+       "caption": "Обёртка загрузки (SharedLibrary.h)",
+       "label": "sl",
+       "code": "#pragma once\n\n#include <stdexcept>\n#include <string>\n#include <type_traits>\n\n#ifdef _WIN32\n    #ifndef NOMINMAX\n        #define NOMINMAX\n    #endif\n    #include <windows.h>\n#else\n    #include <dlfcn.h>\n#endif\n\nclass SharedLibrary {\npublic:\n    explicit SharedLibrary(const char* path) {\n        if (!path || !*path) {\n            throw std::runtime_error(\"Library path is empty\");\n        }\n\n#ifdef _WIN32\n        handle_ = LoadLibraryA(path);\n        if (!handle_) {\n            const auto error = GetLastError();\n            throw std::runtime_error(\n                std::string(\"Cannot load library: \") + path +\n                \" (Windows error \" + std::to_string(error) + \")\"\n            );\n        }\n#else\n        handle_ = dlopen(path, RTLD_NOW | RTLD_LOCAL);\n        if (!handle_) {\n            const char* error = dlerror();\n            throw std::runtime_error(\n                std::string(\"Cannot load library: \") + path +\n                \": \" + (error ? error : \"unknown error\")\n            );\n        }\n#endif\n    }\n\n    ~SharedLibrary() noexcept {\n        if (handle_) {\n#ifdef _WIN32\n            FreeLibrary(handle_);\n#else\n            dlclose(handle_);\n#endif\n        }\n    }\n\n    SharedLibrary(const SharedLibrary&) = delete;\n    SharedLibrary& operator=(const SharedLibrary&) = delete;\n    SharedLibrary(SharedLibrary&&) = delete;\n    SharedLibrary& operator=(SharedLibrary&&) = delete;\n\n    template<typename T>\n    T get(const char* name) const {\n        static_assert(\n            std::is_pointer_v<T> &&\n            std::is_function_v<std::remove_pointer_t<T>>,\n            \"T must be a function pointer\"\n        );\n\n        if (!name || !*name) {\n            throw std::runtime_error(\"Function name is empty\");\n        }\n\n#ifdef _WIN32\n        auto address = GetProcAddress(handle_, name);\n        if (!address) {\n            const auto error = GetLastError();\n            throw std::runtime_error(\n                std::string(\"Cannot find function: \") + name +\n                \" (Windows error \" + std::to_string(error) + \")\"\n            );\n        }\n#else\n        dlerror();\n        void* address = dlsym(handle_, name);\n        const char* error = dlerror();\n\n        if (error) {\n            throw std::runtime_error(\n                std::string(\"Cannot find function: \") + name +\n                \": \" + error\n            );\n        }\n\n        if (!address) {\n            throw std::runtime_error(\n                std::string(\"Function address is null: \") + name\n            );\n        }\n#endif\n\n        return reinterpret_cast<T>(address);\n    }\n\nprivate:\n#ifdef _WIN32\n    HMODULE handle_ = nullptr;\n#else\n    void* handle_ = nullptr;\n#endif\n};",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      },
+      {
+       "id": "8d2fef2be3",
+       "type": "code",
+       "caption": "Библиотека (Geometry.cpp)",
+       "label": "c4",
+       "code": "#include \"Geometry.h\"\n#include <cmath>\n#include <limits>\ndouble rectangle_area(double width, double height) {\n    if (!std::isfinite(width) || !std::isfinite(height) || width < 0 || height < 0)\n        return std::numeric_limits<double>::quiet_NaN();\n    return width*height;\n}\n\ndouble circle_area(double radius) {\n    constexpr double pi = 3.14159265358979323846;\n    if (!std::isfinite(radius) || radius < 0)\n        return std::numeric_limits<double>::quiet_NaN();\n    return pi * radius * radius;\n}",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      },
+      {
+       "id": "642910919f",
+       "type": "code",
+       "caption": "Клиент с меню фигур (main.cpp)",
+       "label": "m4",
+       "code": "#include \"SharedLibrary.h\"\n#include <cmath>\n#include <iostream>\n\nint main(int argc, char** argv) {\n    try {\n#ifdef _WIN32\n        const char* path = \"./Geometry.dll\";\n#else\n        const char* path = \"./libGeometry.so\";\n#endif\n        SharedLibrary library(argc > 1 ? argv[1] : path);\n        using RectangleFunction = double (*)(double, double);\n        using CircleFunction = double (*)(double);\n\n        auto rectangle = library.get<RectangleFunction>(\"rectangle_area\");\n        auto circle = library.get<CircleFunction>(\"circle_area\");\n\n        for (;;) {\n            std::cout << \"1 Rectangle\\n2 Circle\\n0 Exit\\nChoice: \";\n            int choice = 0;\n            if (!(std::cin >> choice)) return 1;\n            if (choice == 0) return 0;\n            if (choice == 1) {\n                double width = 0, height = 0;\n                std::cout << \"Enter width and height: \";\n                if (!(std::cin >> width >> height)) return 1;\n                const double result = rectangle(width, height);\n                if (!std::isfinite(result)) { std::cerr << \"Invalid dimensions\\n\"; continue; }\n                std::cout << \"Area: \" << result << '\\n';\n            } else if (choice == 2) {\n                double radius = 0;\n                std::cout << \"Enter radius: \";\n                if (!(std::cin >> radius)) return 1;\n                const double result = circle(radius);\n                if (!std::isfinite(result)) { std::cerr << \"Invalid radius\\n\"; continue; }\n                std::cout << \"Area: \" << result << '\\n';\n            } else {\n                std::cerr << \"Invalid choice\\n\";\n            }\n        }\n    } catch (const std::exception& error) {\n        std::cerr << error.what() << '\\n';\n        return 1;\n    }\n}",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "7f57c4e179",
+     "title": "Результат",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "788485a985",
+       "type": "code",
+       "caption": "Запуск",
+       "label": "r4",
+       "code": "1 Rectangle\n2 Circle\n0 Exit\nChoice: Enter width and height: Area: 20\n1 Rectangle\n2 Circle\n0 Exit\nChoice: Enter radius: Area: 28.2743\n1 Rectangle\n2 Circle\n0 Exit\nChoice: ",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "6972ea34e2",
+     "title": "Проверка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "4c684af0f9",
+       "type": "text",
+       "text": "Прямоугольник 4×5 даёт 20, круг радиуса 3 — 28.2743. Отрицательные размеры отсекаются проверкой isfinite. Ошибка загрузки выводится с кодом Windows, а не приводит к падению."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a898bfd553",
+   "number": "5",
+   "title": "Мини-проект Statistics.dll",
+   "short": "Statistics: мини-проект",
+   "status": "выполнено",
+   "status_note": "",
+   "sections": [
+    {
+     "id": "52e7062944",
+     "title": "Постановка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "fd9b930a88",
+       "type": "text",
+       "text": "Собрать Statistics.dll с функциями stats_sum, stats_average, stats_count_positive, stats_count_negative, stats_version. Клиент загружает её во время выполнения, обрабатывает массив из десяти и более чисел и освобождает библиотеку. В отчёт — таблица ошибок и их устранения."
+      }
+     ]
+    },
+    {
+     "id": "1e3eaccae3",
+     "title": "Решение",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "7b6f23331b",
+       "type": "text",
+       "text": "Библиотека повторяет защиту из ArrayLib: valid_array на входе, сумма в long long, NaN на некорректных данных. Клиент загружает DLL по имени из аргумента или по умолчанию, берёт все пять адресов и освобождает библиотеку деструктором."
+      },
+      {
+       "id": "abd68cecf4",
+       "type": "code",
+       "caption": "Реализация (Statistics.cpp)",
+       "label": "c5",
+       "code": "#include \"Statistics.h\"\n#include \"Checked.h\"\n#include <limits>\nint stats_sum(const int* data, int size) {\n    if (!valid_array(data,size)) return 0;\n    long long sum=0;\n    for(int i=0;i<size;++i) sum+=data[i];\n    return checked_int(sum);\n}\ndouble stats_average(const int* data, int size) {\n    if (!valid_array(data,size)) return std::numeric_limits<double>::quiet_NaN();\n    long long sum=0;\n    for(int i=0;i<size;++i) sum+=data[i];\n    return static_cast<double>(sum)/size;\n}\nint stats_count_positive(const int* data, int size) {\n    if (!valid_array(data,size)) return 0;\n    int n=0; for(int i=0;i<size;++i) if(data[i]>0) ++n; return n;\n}\nint stats_count_negative(const int* data, int size) {\n    if (!valid_array(data,size)) return 0;\n    int n=0; for(int i=0;i<size;++i) if(data[i]<0) ++n; return n;\n}\nconst char* stats_version() { return \"Statistics DLL version 1.0\"; }",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      },
+      {
+       "id": "5b7d8bbf1e",
+       "type": "code",
+       "caption": "Клиент (main.cpp)",
+       "label": "m5",
+       "code": "#include \"SharedLibrary.h\"\n#include <iostream>\nint main(int argc, char** argv) {\n    try {\n#ifdef _WIN32\n        const char* path=\"./Statistics.dll\";\n#else\n        const char* path=\"./libStatistics.so\";\n#endif\n        SharedLibrary library(argc>1 ? argv[1] : path);\n        using IntFunction=int(*)(const int*,int);\n        using AverageFunction=double(*)(const int*,int);\n        using VersionFunction=const char*(*)();\n        auto sum=library.get<IntFunction>(\"stats_sum\");\n        auto average=library.get<AverageFunction>(\"stats_average\");\n        auto positive=library.get<IntFunction>(\"stats_count_positive\");\n        auto negative=library.get<IntFunction>(\"stats_count_negative\");\n        auto version=library.get<VersionFunction>(\"stats_version\");\n        const int values[]={12,-4,0,7,-9,15,3,-1,8,0};\n        const int n=sizeof(values)/sizeof(values[0]);\n        std::cout << \"Array: \";\n        for(int x:values) std::cout << x << ' ';\n        std::cout << \"\\nSum: \" << sum(values,n) << \"\\nAverage: \" << average(values,n)\n          << \"\\nPositive: \" << positive(values,n) << \"\\nNegative: \" << negative(values,n)\n          << \"\\nVersion: \" << version() << '\\n';\n    } catch(const std::exception& e) { std::cerr << e.what() << '\\n'; return 1; }\n}",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "97ba8deb73",
+     "title": "Результат",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "385df9b4ce",
+       "type": "code",
+       "caption": "Запуск",
+       "label": "r5",
+       "code": "Array: 12 -4 0 7 -9 15 3 -1 8 0 \nSum: 31\nAverage: 3.1\nPositive: 5\nNegative: 3\nVersion: Statistics DLL version 1.0",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      },
+      {
+       "id": "c28ffda894",
+       "type": "table",
+       "caption": "Ошибки при разработке и их устранение",
+       "label": "tab3",
+       "header": [
+        "№",
+        "Ошибка",
+        "Причина",
+        "Устранение"
+       ],
+       "font_size": 0,
+       "rows": [
+        [
+         "1",
+         "undefined reference to add",
+         "клиент не связан с библиотекой импорта",
+         "target_link_libraries"
+        ],
+        [
+         "2",
+         "Cannot load library, ошибка 126",
+         "DLL лежит не рядом с exe или названа с префиксом lib",
+         "PREFIX \"\" и вывод DLL в каталог клиента"
+        ],
+        [
+         "3",
+         "Cannot find function, ошибка 127",
+         "имя искажено декорированием C++",
+         "extern \"C\" и макрос __declspec(dllexport)"
+        ],
+        [
+         "4",
+         "libstdc++-6.dll not found",
+         "зависимость от рантайма mingw",
+         "линковка с -static"
+        ],
+        [
+         "5",
+         "деление на ноль давало inf",
+         "не проверялся результат",
+         "возврат NaN и проверка isnan"
+        ],
+        [
+         "6",
+         "errno не выставлялся",
+         "флаг не сбрасывался перед вызовом",
+         "errno = 0 в начале функции"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "e4e5e88047",
+     "title": "Проверка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "94a7a3bfaa",
+       "type": "text",
+       "text": "Сумма массива 31, среднее 3.1, положительных 5, отрицательных 3, версия возвращается строкой. Библиотека освобождается без утечек, все шесть ошибок из таблицы 3 воспроизведены и устранены."
+      }
+     ]
+    },
+    {
+     "id": "9352f01be9",
+     "title": "Ответы на контрольные вопросы",
+     "kind": "questions",
+     "blocks": [],
+     "qa": [
+      {
+       "q": "Какие изменения нужны в проекте, чтобы из функции add сделать экспортируемую?",
+       "a": "Добавить extern \"C\", макрос API с __declspec(dllexport) в заголовке, включить заголовок в реализацию и собирать файл как SHARED-библиотеку."
+      },
+      {
+       "q": "Как клиент находит DLL и что произойдёт, если её переименовать?",
+       "a": "При неявной линковке — по имени из таблицы импорта рядом с exe или в PATH; при явной — по строке, переданной в LoadLibraryA. После переименования загрузка вернёт ошибку 126."
+      },
+      {
+       "q": "Почему имя экспортируемой функции должно быть известно клиенту и что даёт extern \"C\"?",
+       "a": "GetProcAddress ищет функцию по имени, поэтому имя — часть контракта. extern \"C\" отключает декорирование и делает имя предсказуемым."
+      },
+      {
+       "q": "Чем отличаются LIB и DLL? Почему DLL нельзя запустить?",
+       "a": "LIB при неявной линковке содержит таблицу импорта, а не код; код в DLL. У DLL нет точки входа main, поэтому её запускают через клиент или rundll32."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "conclusion": [
+  {
+   "id": "4babaed03a",
+   "type": "text",
+   "text": "Цель достигнута: собраны три библиотеки с экспортом через __declspec и две с явной загрузкой. Типовые ошибки — забытый extern \"C\", отсутствие проверки errno и кодов LoadLibrary, DLL не рядом с клиентом. Все они воспроизведены и устранены; порядок загрузки и освобождения инкапсулирован в SharedLibrary."
+  }
+ ],
+ "sources": [
+  "Технологии и методы программирования. Сборник практических работ. — Санкт-Петербург : СПбГУПТД, 2026. — 208 с.",
+  "cppreference.com — справочник по языку C++. — URL: https://en.cppreference.com (дата обращения: 17.12.2026).",
+  "Документация Microsoft: Dynamic-Link Libraries. — URL: https://learn.microsoft.com/windows/win32/dlls/dynamic-link-libraries (дата обращения: 17.12.2026)."
+ ],
+ "appendices": [],
+ "options": {
+  "font_size": 14,
+  "line_spacing": 1.5,
+  "code_font_size": 10,
+  "table_font_size": 12,
+  "toc": true,
+  "title_template": ""
+ }
+}

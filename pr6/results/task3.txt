@@ -1,0 +1,6 @@
+4 -2 7 10 1 | Sum: 20 Min: -2 Max: 10 Average: 4 Greater than 3: 3
+5 | Sum: 5 Min: 5 Max: 5 Average: 5 Greater than 3: 1
+-4 -8 -1 | Sum: -13 Min: -8 Max: -1 Average: -4.33333 Greater than 3: 0
+0 0 0 | Sum: 0 Min: 0 Max: 0 Average: 0 Greater than 3: 0
+nullptr rejected: 1
+Empty array rejected: 1

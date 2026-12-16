@@ -1,0 +1,2 @@
+2 + 3 = 5
+Enter two integers: 7 + 5 = 12
