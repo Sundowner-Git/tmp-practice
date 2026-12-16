@@ -1,0 +1,619 @@
+{
+ "format": 1,
+ "profile": {
+  "student_name": "Сарпов Н. И.",
+  "group": "МД-7",
+  "course": "1",
+  "teacher_position": "Старший преподаватель",
+  "teacher_name": "Тян А. В.",
+  "institute": "Институт информационных технологий и автоматизации",
+  "department": "Интеллектуальных систем и защиты информации",
+  "specialty": "10.03.01 Информационная безопасность",
+  "city": "Санкт-Петербург"
+ },
+ "work": {
+  "kind": "лабораторной",
+  "discipline": "Технологии и методы программирования",
+  "number": "8",
+  "title": "Сканер сигнатур на ассемблере: системные вызовы и обход каталога",
+  "variant": "1",
+  "year": "2026",
+  "goal": "Реализовать на NASM поиск байтовой сигнатуры и обход каталога через системные вызовы Linux, собрав проект из C и ассемблера.",
+  "tasks_ref": "[1, с. 173–186]",
+  "variant_task": "Вариант 1: сигнатура CA BA BE 00 FE 01.",
+  "variant_blocks": []
+ },
+ "tools": {
+  "enabled": true,
+  "intro": "Работа выполнена на Linux x86-64.",
+  "rows": [
+   [
+    "Linux",
+    "7.3.8-zen1-1-zen",
+    "операционная система"
+   ],
+   [
+    "GNU gcc",
+    "16.2.0",
+    "компилятор C"
+   ],
+   [
+    "NASM",
+    "3.02",
+    "ассемблер"
+   ],
+   [
+    "CMake",
+    "4.1.0",
+    "сборка"
+   ],
+   [
+    "GDB",
+    "18.1",
+    "отладчик"
+   ]
+  ],
+  "blocks": []
+ },
+ "solution": {
+  "repo_url": "https://github.com/Sundowner-Git/tmp-practice/",
+  "repo_folder": "pr8",
+  "summary_table": true,
+  "summary_pages": true,
+  "blocks": []
+ },
+ "tasks": [
+  {
+   "id": "aa1e4ec727",
+   "number": "1",
+   "title": "Подготовка рабочего места",
+   "short": "Сборка проекта C + NASM",
+   "status": "выполнено",
+   "status_note": "",
+   "sections": [
+    {
+     "id": "6c703ca562",
+     "title": "Постановка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "717cda1fec",
+       "type": "text",
+       "text": "Собрать проект из C и NASM в Linux: gcc, cmake, nasm, gdb. Проверить, что объектные файлы компонуются вместе и программа запускается."
+      }
+     ]
+    },
+    {
+     "id": "84e505c8a8",
+     "title": "Решение",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "cee3c39f5d",
+       "type": "text",
+       "text": "CMake включает язык ASM_NASM с форматом elf64 и передаёт NASM ключи отладочной информации -g -F dwarf, чтобы точки останова ставились прямо в .asm."
+      },
+      {
+       "id": "9a6392ecc9",
+       "type": "code",
+       "caption": "CMakeLists.txt",
+       "label": "cmake",
+       "code": "cmake_minimum_required(VERSION 3.20)\nproject(sigscanasm C)\n\nset(CMAKE_C_STANDARD 11)\n\n# Подключаем ассемблер NASM, формат объектных файлов 64-битный ELF\nset(CMAKE_ASM_NASM_OBJECT_FORMAT elf64)\nenable_language(ASM_NASM)\n\n# Отладочная информация для ассемблерного кода\nset(CMAKE_ASM_NASM_FLAGS_DEBUG \"-g -F dwarf\")\n\nadd_executable(sigscanasm src/main.c src/scanner.asm)",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      },
+      {
+       "id": "d725cefebd",
+       "type": "code",
+       "caption": "Сборка",
+       "label": "build",
+       "code": "$ cmake -S . -B build\n$ cmake --build build -j\n[100%] Built target sigscanasm",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "5a49c627f7",
+     "title": "Результат",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "31fada4d69",
+       "type": "text",
+       "text": "Сборка проходит без предупреждений, бинарник build/sigscanasm создаётся."
+      }
+     ]
+    },
+    {
+     "id": "009e54c42d",
+     "title": "Проверка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "ded7873787",
+       "type": "text",
+       "text": "Точка останова в find_sig срабатывает, значит отладочная информация читается GDB и символы не потеряны при компоновке."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2b39d8f040",
+   "number": "2",
+   "title": "Поиск сигнатуры в буфере",
+   "short": "find_sig",
+   "status": "выполнено",
+   "status_note": "",
+   "sections": [
+    {
+     "id": "e813d452a1",
+     "title": "Постановка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "8d0c80b8e6",
+       "type": "text",
+       "text": "Написать find_sig(buf, len, sig, siglen): вернуть смещение первого вхождения или −1. Сигнатура варианта 1 — CA BA BE 00 FE 01."
+      }
+     ]
+    },
+    {
+     "id": "e2efb76172",
+     "title": "Решение",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "549d93100d",
+       "type": "text",
+       "text": "Внешний цикл перебирает смещения от 0 до len − siglen включительно, внутренний сравнивает байты и выходит на первом несовпадении. Сигнатура содержит 0x00, поэтому сравнение идёт по байтам, а не строками."
+      },
+      {
+       "id": "2bb4a40329",
+       "type": "code",
+       "caption": "find_sig (scanner.asm)",
+       "label": "find",
+       "code": "find_sig:\n    test rcx, rcx\n    jz .not_found\n    cmp rsi, rcx\n    jb .not_found\n\n    mov r8, rsi\n    sub r8, rcx\n    xor r9, r9\n\n.outer:\n    cmp r9, r8\n    ja .not_found\n\n    lea r11, [rdi + r9]\n    xor r10, r10\n\n.inner:\n    mov al, [r11 + r10]\n    cmp al, [rdx + r10]\n    jne .next\n    inc r10\n    cmp r10, rcx\n    jb .inner\n    mov rax, r9\n    ret\n\n.next:\n    inc r9\n    jmp .outer\n\n.not_found:\n    mov rax, -1\n    ret\n\n",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "d347236083",
+     "title": "Результат",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "0274b1426e",
+       "type": "code",
+       "caption": "Отладчик на входе find_sig",
+       "label": "gdb",
+       "code": "Debuginfod has been disabled.\nTo make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.\nBreakpoint 1 at 0x13a0\n[Thread debugging using libthread_db enabled]\nUsing host libthread_db library \"/usr/lib/libthread_db.so.1\".\n\nBreakpoint 1, 0x00005555555553a0 in find_sig ()\nrdi            0x555555558070      93824992247920\nrsi            0x13f2              5106\nrdx            0x555555556008      93824992239624\nrcx            0x6                 6\nr9             0x7ffff7e1afa0      140737352150944\nr10            0x0                 0\n0x555555556008 <SIGNATURE>:\t0xca\t0xba\t0xbe\t0x00\t0xfe\t0x01\t0x00\t0x00",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "9cd4f5dad8",
+     "title": "Проверка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "550860a4ad",
+       "type": "text",
+       "text": "В отладчике rdi — буфер, rsi = 5106 — длина, rdx указывает на SIGNATURE с байтами CA BA BE 00 FE 01, rcx = 6. На файле infected.bin функция возвращает 0x1388, что совпадает со смещением вставки в тестовых данных."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "425719cefb",
+   "number": "3",
+   "title": "Проверка файла",
+   "short": "scan_file",
+   "status": "выполнено",
+   "status_note": "",
+   "sections": [
+    {
+     "id": "88a5839b8f",
+     "title": "Постановка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "6c6d7938ad",
+       "type": "text",
+       "text": "Написать scan_file(path, sig, siglen): открыть файл через syscall open, прочитать содержимое, вызвать find_sig, закрыть дескриптор. Вернуть смещение, −1 или −2 при ошибке."
+      }
+     ]
+    },
+    {
+     "id": "0ae1ae824d",
+     "title": "Решение",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "bdcf9ec3a0",
+       "type": "text",
+       "text": "Файл читается в статический буфер до исчерпания или заполнения. Дескриптор закрывается на всех путях, включая ошибку чтения. Коды −1 и −2 различают «чисто» и «не прочитан»."
+      },
+      {
+       "id": "243b1e96b2",
+       "type": "code",
+       "caption": "scan_file (scanner.asm)",
+       "label": "scanf",
+       "code": "scan_file:\n    push rbx\n    push r12\n    push r13\n    push r14\n    sub rsp, 8\n\n    mov r12, rsi\n    mov r13, rdx\n\n    ; fd = open(path, O_RDONLY)\n    mov eax, SYS_OPEN\n    mov esi, O_RDONLY\n    xor edx, edx\n    syscall\n    test rax, rax\n    js .error\n    mov rbx, rax\n    xor r14, r14\n\n.read_loop:\n    mov rdx, BUF_SIZE\n    sub rdx, r14\n    jz .read_done\n    xor eax, eax\n    mov rdi, rbx\n    lea rsi, [file_buf]\n    add rsi, r14\n    syscall\n    test rax, rax\n    js .error_close\n    jz .read_done\n    add r14, rax\n    jmp .read_loop\n\n.read_done:\n    mov eax, SYS_CLOSE\n    mov rdi, rbx\n    syscall\n\n    lea rdi, [file_buf]\n    mov rsi, r14\n    mov rdx, r12\n    mov rcx, r13\n    call find_sig\n    mov [rsp], rax\n    lea rdi, [file_buf]\n    mov rsi, r14\n    mov rdx, r12\n    mov rcx, r13\n    call count_sig\n    mov [last_count], rax\n    mov rax, [rsp]\n    jmp .exit\n\n.error_close:\n    mov eax, SYS_CLOSE\n    mov rdi, rbx\n    syscall\n\n.error:\n    mov rax, -2\n\n.exit:\n    add rsp, 8\n    pop r14\n    pop r13\n    pop r12\n    pop rbx\n    ret\n\n",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "6ee4c08cf8",
+     "title": "Результат",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "445f13eb62",
+       "type": "code",
+       "caption": "Файл без сигнатуры",
+       "label": "part",
+       "code": "[clean] testdata/partial.bin",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      },
+      {
+       "id": "f42088d115",
+       "type": "code",
+       "caption": "Файл с двумя вхождениями",
+       "label": "twice",
+       "code": "[DETECTED] testdata/twice.bin (offset 0x0, occurrences 2)",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "32a4ffcb3a",
+     "title": "Проверка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "12ccb7177b",
+       "type": "text",
+       "text": "partial.bin (5 байт из 6) остаётся чистым, twice.bin даёт смещение 0 и два вхождения. Файл без прав даёт код −2 и строку [error]."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "053f689553",
+   "number": "4",
+   "title": "Обход каталога",
+   "short": "scan_dir с рекурсией",
+   "status": "выполнено",
+   "status_note": "",
+   "sections": [
+    {
+     "id": "93b38d8192",
+     "title": "Постановка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "5ed17b46ab",
+       "type": "text",
+       "text": "Написать scan_dir(dir, sig, siglen): обойти каталог, проверить каждый обычный файл, вернуть число заражённых. Дополнительно — рекурсивный обход подкаталогов."
+      }
+     ]
+    },
+    {
+     "id": "489c3b8d01",
+     "title": "Решение",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "ba97674bd3",
+       "type": "text",
+       "text": "Каталог читается через getdents64. Путь, буфер каталога, счётчик префикса и результат хранятся в стеке своего уровня, поэтому рекурсивный вызов не затирает данные родителя. Записи «.» и «..» пропускаются."
+      },
+      {
+       "id": "af896a2c14",
+       "type": "code",
+       "caption": "scan_dir (scanner.asm)",
+       "label": "scand",
+       "code": "scan_dir:\n    push rbx\n    push rbp\n    push r12\n    push r13\n    push r14\n    push r15\n    sub rsp, PATH_BUF_SIZE + DIR_BUF_SIZE + 24\n\n    mov r12, rsi\n    mov r13, rdx\n    xor r15, r15\n\n    mov r8, rsp\n    xor ecx, ecx\n.copy_dir:\n    mov al, [rdi + rcx]\n    mov [r8 + rcx], al\n    test al, al\n    jz .copy_dir_done\n    inc rcx\n    cmp rcx, PATH_BUF_SIZE - 256\n    jb .copy_dir\n    jmp .fail\n\n.copy_dir_done:\n    test rcx, rcx\n    jz .add_slash\n    cmp byte [r8 + rcx - 1], '/'\n    je .slash_ok\n.add_slash:\n    mov byte [r8 + rcx], '/'\n    inc rcx\n.slash_ok:\n    mov [rsp + PATH_BUF_SIZE + DIR_BUF_SIZE], rcx\n\n    mov eax, SYS_OPEN\n    mov esi, O_RDONLY | O_DIRECTORY\n    xor edx, edx\n    syscall\n    test rax, rax\n    js .fail\n    mov rbx, rax\n\n.read_dir:\n    mov eax, SYS_GETDENTS64\n    mov rdi, rbx\n    lea rsi, [rsp + PATH_BUF_SIZE]\n    mov edx, DIR_BUF_SIZE\n    syscall\n    test rax, rax\n    js .fail_close\n    jz .done\n    mov rbp, rax\n    xor r14, r14\n\n.next_entry:\n    cmp r14, rbp\n    jae .read_dir\n    lea r8, [rsp + PATH_BUF_SIZE]\n    add r8, r14\n    mov al, [r8 + D_TYPE]\n    cmp al, DT_REG\n    je .regular\n    cmp al, DT_DIR\n    je .directory\n    jmp .advance\n\n.regular:\n    lea rsi, [r8 + D_NAME]\n    lea rdi, [rsp]\n    add rdi, [rsp + PATH_BUF_SIZE + DIR_BUF_SIZE]\n.copy_name:\n    mov al, [rsi]\n    mov [rdi], al\n    inc rsi\n    inc rdi\n    test al, al\n    jnz .copy_name\n\n    lea rdi, [rsp]\n    mov rsi, r12\n    mov rdx, r13\n    call scan_file\n    mov [rsp + PATH_BUF_SIZE + DIR_BUF_SIZE + 8], rax\n    test rax, rax\n    js .report\n    inc r15\n.report:\n    lea rdi, [rsp]\n    mov rsi, [rsp + PATH_BUF_SIZE + DIR_BUF_SIZE + 8]\n    call report_result wrt ..plt\n    jmp .advance\n\n.directory:\n    lea rsi, [r8 + D_NAME]\n    cmp byte [rsi], '.'\n    jne .dir_ok\n    cmp byte [rsi + 1], 0\n    je .advance\n    cmp byte [rsi + 1], '.'\n    jne .dir_ok\n    cmp byte [rsi + 2], 0\n    je .advance\n.dir_ok:\n    lea rdi, [rsp]\n    add rdi, [rsp + PATH_BUF_SIZE + DIR_BUF_SIZE]\n.copy_dname:\n    mov al, [rsi]\n    mov [rdi], al\n    inc rsi\n    inc rdi\n    test al, al\n    jnz .copy_dname\n\n    lea rdi, [rsp]\n    mov rsi, r12\n    mov rdx, r13\n    call scan_dir\n    test rax, rax\n    js .advance\n    add r15, rax\n    jmp .advance\n\n.advance:\n    lea r8, [rsp + PATH_BUF_SIZE]\n    movzx eax, word [r8 + r14 + D_RECLEN]\n    add r14, rax\n    jmp .next_entry\n\n.done:\n    mov eax, SYS_CLOSE\n    mov rdi, rbx\n    syscall\n    mov rax, r15\n    jmp .exit\n\n.fail_close:\n    mov eax, SYS_CLOSE\n    mov rdi, rbx\n    syscall\n.fail:\n    mov rax, -1\n\n.exit:\n    add rsp, PATH_BUF_SIZE + DIR_BUF_SIZE + 24\n    pop r15\n    pop r14\n    pop r13\n    pop r12\n    pop rbp\n    pop rbx\n    ret\n\n",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "bedcfeaa78",
+     "title": "Результат",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "881e4c23df",
+       "type": "code",
+       "caption": "Обход каталога testdata",
+       "label": "dir",
+       "code": "[DETECTED] testdata/sub/hidden.bin (offset 0x0, occurrences 1)\n[clean] testdata/clean.txt\n[clean] testdata/random.bin\n[clean] testdata/empty.bin\n[clean] testdata/partial.bin\n[DETECTED] testdata/exact.bin (offset 0x0, occurrences 1)\n[DETECTED] testdata/infected.bin (offset 0x1388, occurrences 1)\n[DETECTED] testdata/tricky.bin (offset 0x4, occurrences 1)\n[DETECTED] testdata/twice.bin (offset 0x0, occurrences 2)\n[error] testdata/noaccess.bin\nInfected files: 5\nexit=0",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "f95bbe7052",
+     "title": "Проверка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "3845c31725",
+       "type": "text",
+       "text": "Найдены все пять заражённых файлов, включая sub/hidden.bin на втором уровне. Чистые файлы и обрезанная сигнатура не дают срабатываний, файл без прав попадает в [error] и не считается заражённым."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "f8b1daea65",
+   "number": "5",
+   "title": "Подсчёт вхождений",
+   "short": "count_sig",
+   "status": "выполнено",
+   "status_note": "",
+   "sections": [
+    {
+     "id": "90a050800d",
+     "title": "Постановка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "ffa1969d69",
+       "type": "text",
+       "text": "Повышенная часть: функция count_sig считает все вхождения сигнатуры в буфере, включая перекрывающиеся."
+      }
+     ]
+    },
+    {
+     "id": "1e01194f04",
+     "title": "Решение",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "fbe0a1b38a",
+       "type": "text",
+       "text": "Алгоритм повторяет find_sig, но после совпадения увеличивает смещение на один байт, а не на длину сигнатуры, поэтому перекрывающиеся вхождения считаются."
+      },
+      {
+       "id": "f945187c11",
+       "type": "code",
+       "caption": "count_sig (scanner.asm)",
+       "label": "count",
+       "code": "count_sig:\n    test rcx, rcx\n    jz .none\n    cmp rsi, rcx\n    jb .none\n    mov r8, rsi\n    sub r8, rcx\n    xor r9, r9\n    xor eax, eax\n.outer:\n    cmp r9, r8\n    ja .done\n    lea r11, [rdi + r9]\n    xor r10, r10\n.inner:\n    movzx esi, byte [r11 + r10]\n    cmp sil, [rdx + r10]\n    jne .next\n    inc r10\n    cmp r10, rcx\n    jb .inner\n    inc eax\n.next:\n    inc r9\n    jmp .outer\n.done:\n    ret\n.none:\n    xor eax, eax\n    ret\n\n",
+       "line_numbers": true,
+       "start_line": 1,
+       "frame": "lines",
+       "font_size": 0
+      }
+     ]
+    },
+    {
+     "id": "ede58b1d43",
+     "title": "Результат",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "7fa746761b",
+       "type": "text",
+       "text": "twice.bin даёт 2 вхождения, exact.bin — 1, infected.bin — 1."
+      }
+     ]
+    },
+    {
+     "id": "fcb3a85038",
+     "title": "Проверка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "9f08fda0ad",
+       "type": "text",
+       "text": "Число вхождений выводится рядом со смещением, что видно в результате задания 3. Для файла с двумя копиями подряд счётчик равен двум."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "89b607f446",
+   "number": "6",
+   "title": "Сводная проверка",
+   "short": "Ожидаемые и полученные результаты",
+   "status": "выполнено",
+   "status_note": "",
+   "sections": [
+    {
+     "id": "e1ca52fb66",
+     "title": "Постановка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "4ec8cfcf5e",
+       "type": "text",
+       "text": "Свести ожидаемое и полученное по каждому тестовому файлу и убедиться, что расхождений нет."
+      }
+     ]
+    },
+    {
+     "id": "6f60792620",
+     "title": "Решение",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "f7b6afbb61",
+       "type": "table",
+       "caption": "Ожидаемые и полученные результаты",
+       "label": "tab1",
+       "header": [
+        "Файл",
+        "Ожидаемо",
+        "Получено"
+       ],
+       "font_size": 0,
+       "rows": [
+        [
+         "clean.txt",
+         "чисто",
+         "чисто"
+        ],
+        [
+         "random.bin",
+         "чисто",
+         "чисто"
+        ],
+        [
+         "empty.bin",
+         "чисто",
+         "чисто"
+        ],
+        [
+         "partial.bin",
+         "чисто",
+         "чисто"
+        ],
+        [
+         "exact.bin",
+         "найдено, 0x0",
+         "найдено, 0x0"
+        ],
+        [
+         "infected.bin",
+         "найдено, 0x1388",
+         "найдено, 0x1388"
+        ],
+        [
+         "tricky.bin",
+         "найдено, 0x4",
+         "найдено, 0x4"
+        ],
+        [
+         "twice.bin",
+         "найдено, 0x0, 2 вхождения",
+         "найдено, 0x0, 2 вхождения"
+        ],
+        [
+         "noaccess.bin",
+         "ошибка",
+         "ошибка"
+        ],
+        [
+         "sub/hidden.bin",
+         "найдено, 0x0",
+         "найдено, 0x0"
+        ],
+        [
+         "Всего заражённых",
+         "5",
+         "5"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "7f5d9d4d27",
+     "title": "Результат",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "ee736a678a",
+       "type": "text",
+       "text": "Расхождений нет."
+      }
+     ]
+    },
+    {
+     "id": "0818950bd5",
+     "title": "Проверка",
+     "kind": "normal",
+     "blocks": [
+      {
+       "id": "b85232fc7a",
+       "type": "text",
+       "text": "Итоговый счётчик совпал с ожидаемым, код возврата 0. tricky.bin с двумя байтами сигнатуры перед полной копией не даёт ложного срабатывания на префиксе."
+      }
+     ]
+    },
+    {
+     "id": "da6e997581",
+     "title": "Ответы на контрольные вопросы",
+     "kind": "questions",
+     "blocks": [],
+     "qa": [
+      {
+       "q": "Почему сигнатуру ищут по байтам, а не по строке?",
+       "a": "Она содержит 0x00, и строковые функции остановились бы на нём. Байтовое сравнение не зависит от содержимого."
+      },
+      {
+       "q": "Зачем при обходе проверяется d_type?",
+       "a": "Чтобы отличить обычный файл от каталога и спецфайла: открывать каталог как файл и читать его бессмысленно."
+      },
+      {
+       "q": "Почему путь и буфер каталога лежат в стеке, а не в .bss?",
+       "a": "При рекурсии глобальный буфер затрёт данные родительского уровня, и обход продолжится по чужим записям."
+      },
+      {
+       "q": "Что произойдёт, если не закрывать дескриптор на пути ошибки?",
+       "a": "Утечка дескрипторов: на большом дереве процесс упрётся в лимит и перестанет открывать файлы."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "conclusion": [
+  {
+   "id": "358dddc28b",
+   "type": "text",
+   "text": "Цель достигнута: сканер находит сигнатуру во всех файлах дерева, включая вложенный каталог, и корректно различает чисто, найдено и ошибку чтения. Основные трудности — общий буфер каталога при рекурсии и различение типов записей; обе решены переносом буфера в стек и проверкой d_type. Совпадение с таблицей ожидаемых результатов полное."
+  }
+ ],
+ "sources": [
+  "Технологии и методы программирования. Сборник практических работ. — Санкт-Петербург : СПбГУПТД, 2026. — 208 с.",
+  "NASM Manual. — URL: https://www.nasm.us/doc/ (дата обращения: 17.12.2026).",
+  "Linux man-pages: getdents, open, read. — URL: https://man7.org/linux/man-pages/ (дата обращения: 17.12.2026)."
+ ],
+ "appendices": [],
+ "options": {
+  "font_size": 14,
+  "line_spacing": 1.5,
+  "code_font_size": 10,
+  "table_font_size": 12,
+  "toc": true,
+  "title_template": ""
+ }
+}

@@ -1,0 +1,14 @@
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+Breakpoint 1 at 0x13a0
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+
+Breakpoint 1, 0x00005555555553a0 in find_sig ()
+rdi            0x555555558070      93824992247920
+rsi            0x13f2              5106
+rdx            0x555555556008      93824992239624
+rcx            0x6                 6
+r9             0x7ffff7e1afa0      140737352150944
+r10            0x0                 0
+0x555555556008 <SIGNATURE>:	0xca	0xba	0xbe	0x00	0xfe	0x01	0x00	0x00

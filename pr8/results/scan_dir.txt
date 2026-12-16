@@ -1,0 +1,12 @@
+[DETECTED] testdata/sub/hidden.bin (offset 0x0, occurrences 1)
+[clean] testdata/clean.txt
+[clean] testdata/random.bin
+[clean] testdata/empty.bin
+[clean] testdata/partial.bin
+[DETECTED] testdata/exact.bin (offset 0x0, occurrences 1)
+[DETECTED] testdata/infected.bin (offset 0x1388, occurrences 1)
+[DETECTED] testdata/tricky.bin (offset 0x4, occurrences 1)
+[DETECTED] testdata/twice.bin (offset 0x0, occurrences 2)
+[error] testdata/noaccess.bin
+Infected files: 5
+exit=0
